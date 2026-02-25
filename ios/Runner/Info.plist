@@ -27,11 +27,11 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>Usamos a câmera para fotografar a lista de alunos e importar os nomes.</string>
+	<string>Usamos a câmera para capturar imagens de recibos e comprovantes.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Usamos suas fotos para selecionar imagens e importar nomes quando você escolher uma foto existente.</string>
+	<string>Usamos suas fotos para selecionar imagens de recibos e comprovantes.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Usamos suas fotos para salvar imagens quando necessário.</string>
+	<string>Usamos suas fotos para salvar comprovantes quando necessário.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
