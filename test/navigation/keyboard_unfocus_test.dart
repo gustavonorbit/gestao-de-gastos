@@ -205,7 +205,7 @@ void main() {
 
 // Helper widget used by the navigation test.
 class FormScreen extends StatelessWidget {
-  FormScreen({Key? key}) : super(key: key);
+  const FormScreen({super.key});
 
   final _fieldKey = const Key('form-field');
   final _buttonKey = const Key('push-button');

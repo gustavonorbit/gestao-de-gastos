@@ -3259,6 +3259,839 @@ class NotasAlunoCompanion extends UpdateCompanion<NotasAlunoData> {
   }
 }
 
+class $LancamentosTable extends Lancamentos
+    with TableInfo<$LancamentosTable, Lancamento> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LancamentosTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _descricaoMeta =
+      const VerificationMeta('descricao');
+  @override
+  late final GeneratedColumn<String> descricao = GeneratedColumn<String>(
+      'descricao', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _valorMeta = const VerificationMeta('valor');
+  @override
+  late final GeneratedColumn<double> valor = GeneratedColumn<double>(
+      'valor', aliasedName, false,
+      type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _isReceitaMeta =
+      const VerificationMeta('isReceita');
+  @override
+  late final GeneratedColumn<bool> isReceita = GeneratedColumn<bool>(
+      'is_receita', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_receita" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  @override
+  late final GeneratedColumn<DateTime> data = GeneratedColumn<DateTime>(
+      'data', aliasedName, false,
+      type: DriftSqlType.dateTime, requiredDuringInsert: true);
+  static const VerificationMeta _categoriaMeta =
+      const VerificationMeta('categoria');
+  @override
+  late final GeneratedColumn<String> categoria = GeneratedColumn<String>(
+      'categoria', aliasedName, false,
+      additionalChecks:
+          GeneratedColumn.checkTextLength(minTextLength: 1, maxTextLength: 100),
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('Outros'));
+  static const VerificationMeta _observacaoMeta =
+      const VerificationMeta('observacao');
+  @override
+  late final GeneratedColumn<String> observacao = GeneratedColumn<String>(
+      'observacao', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _installmentCountMeta =
+      const VerificationMeta('installmentCount');
+  @override
+  late final GeneratedColumn<int> installmentCount = GeneratedColumn<int>(
+      'installment_count', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(1));
+  static const VerificationMeta _isPinnedMeta =
+      const VerificationMeta('isPinned');
+  @override
+  late final GeneratedColumn<bool> isPinned = GeneratedColumn<bool>(
+      'is_pinned', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_pinned" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _pinnedAtMeta =
+      const VerificationMeta('pinnedAt');
+  @override
+  late final GeneratedColumn<DateTime> pinnedAt = GeneratedColumn<DateTime>(
+      'pinned_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _deletedAtMeta =
+      const VerificationMeta('deletedAt');
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+      'deleted_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        descricao,
+        valor,
+        isReceita,
+        data,
+        categoria,
+        observacao,
+        installmentCount,
+        isPinned,
+        pinnedAt,
+        deletedAt,
+        createdAt,
+        updatedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'lancamentos';
+  @override
+  VerificationContext validateIntegrity(Insertable<Lancamento> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('descricao')) {
+      context.handle(_descricaoMeta,
+          descricao.isAcceptableOrUnknown(data['descricao']!, _descricaoMeta));
+    }
+    if (data.containsKey('valor')) {
+      context.handle(
+          _valorMeta, valor.isAcceptableOrUnknown(data['valor']!, _valorMeta));
+    } else if (isInserting) {
+      context.missing(_valorMeta);
+    }
+    if (data.containsKey('is_receita')) {
+      context.handle(_isReceitaMeta,
+          isReceita.isAcceptableOrUnknown(data['is_receita']!, _isReceitaMeta));
+    }
+    if (data.containsKey('data')) {
+      context.handle(
+          _dataMeta, this.data.isAcceptableOrUnknown(data['data']!, _dataMeta));
+    } else if (isInserting) {
+      context.missing(_dataMeta);
+    }
+    if (data.containsKey('categoria')) {
+      context.handle(_categoriaMeta,
+          categoria.isAcceptableOrUnknown(data['categoria']!, _categoriaMeta));
+    }
+    if (data.containsKey('observacao')) {
+      context.handle(
+          _observacaoMeta,
+          observacao.isAcceptableOrUnknown(
+              data['observacao']!, _observacaoMeta));
+    }
+    if (data.containsKey('installment_count')) {
+      context.handle(
+          _installmentCountMeta,
+          installmentCount.isAcceptableOrUnknown(
+              data['installment_count']!, _installmentCountMeta));
+    }
+    if (data.containsKey('is_pinned')) {
+      context.handle(_isPinnedMeta,
+          isPinned.isAcceptableOrUnknown(data['is_pinned']!, _isPinnedMeta));
+    }
+    if (data.containsKey('pinned_at')) {
+      context.handle(_pinnedAtMeta,
+          pinnedAt.isAcceptableOrUnknown(data['pinned_at']!, _pinnedAtMeta));
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(_deletedAtMeta,
+          deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Lancamento map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Lancamento(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      descricao: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}descricao']),
+      valor: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}valor'])!,
+      isReceita: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_receita'])!,
+      data: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}data'])!,
+      categoria: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}categoria'])!,
+      observacao: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}observacao']),
+      installmentCount: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}installment_count'])!,
+      isPinned: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_pinned'])!,
+      pinnedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}pinned_at']),
+      deletedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at']),
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at']),
+    );
+  }
+
+  @override
+  $LancamentosTable createAlias(String alias) {
+    return $LancamentosTable(attachedDatabase, alias);
+  }
+}
+
+class Lancamento extends DataClass implements Insertable<Lancamento> {
+  final int id;
+  final String? descricao;
+  final double valor;
+  final bool isReceita;
+  final DateTime data;
+  final String categoria;
+  final String? observacao;
+
+  /// Quantidade de parcelas (1 = à vista).
+  final int installmentCount;
+
+  /// Lançamento fixado no topo da lista.
+  final bool isPinned;
+
+  /// Momento em que foi fixado (para ordenação estável entre fixados).
+  final DateTime? pinnedAt;
+  final DateTime? deletedAt;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+  const Lancamento(
+      {required this.id,
+      this.descricao,
+      required this.valor,
+      required this.isReceita,
+      required this.data,
+      required this.categoria,
+      this.observacao,
+      required this.installmentCount,
+      required this.isPinned,
+      this.pinnedAt,
+      this.deletedAt,
+      this.createdAt,
+      this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || descricao != null) {
+      map['descricao'] = Variable<String>(descricao);
+    }
+    map['valor'] = Variable<double>(valor);
+    map['is_receita'] = Variable<bool>(isReceita);
+    map['data'] = Variable<DateTime>(data);
+    map['categoria'] = Variable<String>(categoria);
+    if (!nullToAbsent || observacao != null) {
+      map['observacao'] = Variable<String>(observacao);
+    }
+    map['installment_count'] = Variable<int>(installmentCount);
+    map['is_pinned'] = Variable<bool>(isPinned);
+    if (!nullToAbsent || pinnedAt != null) {
+      map['pinned_at'] = Variable<DateTime>(pinnedAt);
+    }
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    if (!nullToAbsent || createdAt != null) {
+      map['created_at'] = Variable<DateTime>(createdAt);
+    }
+    if (!nullToAbsent || updatedAt != null) {
+      map['updated_at'] = Variable<DateTime>(updatedAt);
+    }
+    return map;
+  }
+
+  LancamentosCompanion toCompanion(bool nullToAbsent) {
+    return LancamentosCompanion(
+      id: Value(id),
+      descricao: descricao == null && nullToAbsent
+          ? const Value.absent()
+          : Value(descricao),
+      valor: Value(valor),
+      isReceita: Value(isReceita),
+      data: Value(data),
+      categoria: Value(categoria),
+      observacao: observacao == null && nullToAbsent
+          ? const Value.absent()
+          : Value(observacao),
+      installmentCount: Value(installmentCount),
+      isPinned: Value(isPinned),
+      pinnedAt: pinnedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pinnedAt),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      createdAt: createdAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(createdAt),
+      updatedAt: updatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(updatedAt),
+    );
+  }
+
+  factory Lancamento.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Lancamento(
+      id: serializer.fromJson<int>(json['id']),
+      descricao: serializer.fromJson<String?>(json['descricao']),
+      valor: serializer.fromJson<double>(json['valor']),
+      isReceita: serializer.fromJson<bool>(json['isReceita']),
+      data: serializer.fromJson<DateTime>(json['data']),
+      categoria: serializer.fromJson<String>(json['categoria']),
+      observacao: serializer.fromJson<String?>(json['observacao']),
+      installmentCount: serializer.fromJson<int>(json['installmentCount']),
+      isPinned: serializer.fromJson<bool>(json['isPinned']),
+      pinnedAt: serializer.fromJson<DateTime?>(json['pinnedAt']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      createdAt: serializer.fromJson<DateTime?>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime?>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'descricao': serializer.toJson<String?>(descricao),
+      'valor': serializer.toJson<double>(valor),
+      'isReceita': serializer.toJson<bool>(isReceita),
+      'data': serializer.toJson<DateTime>(data),
+      'categoria': serializer.toJson<String>(categoria),
+      'observacao': serializer.toJson<String?>(observacao),
+      'installmentCount': serializer.toJson<int>(installmentCount),
+      'isPinned': serializer.toJson<bool>(isPinned),
+      'pinnedAt': serializer.toJson<DateTime?>(pinnedAt),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'createdAt': serializer.toJson<DateTime?>(createdAt),
+      'updatedAt': serializer.toJson<DateTime?>(updatedAt),
+    };
+  }
+
+  Lancamento copyWith(
+          {int? id,
+          Value<String?> descricao = const Value.absent(),
+          double? valor,
+          bool? isReceita,
+          DateTime? data,
+          String? categoria,
+          Value<String?> observacao = const Value.absent(),
+          int? installmentCount,
+          bool? isPinned,
+          Value<DateTime?> pinnedAt = const Value.absent(),
+          Value<DateTime?> deletedAt = const Value.absent(),
+          Value<DateTime?> createdAt = const Value.absent(),
+          Value<DateTime?> updatedAt = const Value.absent()}) =>
+      Lancamento(
+        id: id ?? this.id,
+        descricao: descricao.present ? descricao.value : this.descricao,
+        valor: valor ?? this.valor,
+        isReceita: isReceita ?? this.isReceita,
+        data: data ?? this.data,
+        categoria: categoria ?? this.categoria,
+        observacao: observacao.present ? observacao.value : this.observacao,
+        installmentCount: installmentCount ?? this.installmentCount,
+        isPinned: isPinned ?? this.isPinned,
+        pinnedAt: pinnedAt.present ? pinnedAt.value : this.pinnedAt,
+        deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+        createdAt: createdAt.present ? createdAt.value : this.createdAt,
+        updatedAt: updatedAt.present ? updatedAt.value : this.updatedAt,
+      );
+  Lancamento copyWithCompanion(LancamentosCompanion data) {
+    return Lancamento(
+      id: data.id.present ? data.id.value : this.id,
+      descricao: data.descricao.present ? data.descricao.value : this.descricao,
+      valor: data.valor.present ? data.valor.value : this.valor,
+      isReceita: data.isReceita.present ? data.isReceita.value : this.isReceita,
+      data: data.data.present ? data.data.value : this.data,
+      categoria: data.categoria.present ? data.categoria.value : this.categoria,
+      observacao:
+          data.observacao.present ? data.observacao.value : this.observacao,
+      installmentCount: data.installmentCount.present
+          ? data.installmentCount.value
+          : this.installmentCount,
+      isPinned: data.isPinned.present ? data.isPinned.value : this.isPinned,
+      pinnedAt: data.pinnedAt.present ? data.pinnedAt.value : this.pinnedAt,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Lancamento(')
+          ..write('id: $id, ')
+          ..write('descricao: $descricao, ')
+          ..write('valor: $valor, ')
+          ..write('isReceita: $isReceita, ')
+          ..write('data: $data, ')
+          ..write('categoria: $categoria, ')
+          ..write('observacao: $observacao, ')
+          ..write('installmentCount: $installmentCount, ')
+          ..write('isPinned: $isPinned, ')
+          ..write('pinnedAt: $pinnedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      descricao,
+      valor,
+      isReceita,
+      data,
+      categoria,
+      observacao,
+      installmentCount,
+      isPinned,
+      pinnedAt,
+      deletedAt,
+      createdAt,
+      updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Lancamento &&
+          other.id == this.id &&
+          other.descricao == this.descricao &&
+          other.valor == this.valor &&
+          other.isReceita == this.isReceita &&
+          other.data == this.data &&
+          other.categoria == this.categoria &&
+          other.observacao == this.observacao &&
+          other.installmentCount == this.installmentCount &&
+          other.isPinned == this.isPinned &&
+          other.pinnedAt == this.pinnedAt &&
+          other.deletedAt == this.deletedAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class LancamentosCompanion extends UpdateCompanion<Lancamento> {
+  final Value<int> id;
+  final Value<String?> descricao;
+  final Value<double> valor;
+  final Value<bool> isReceita;
+  final Value<DateTime> data;
+  final Value<String> categoria;
+  final Value<String?> observacao;
+  final Value<int> installmentCount;
+  final Value<bool> isPinned;
+  final Value<DateTime?> pinnedAt;
+  final Value<DateTime?> deletedAt;
+  final Value<DateTime?> createdAt;
+  final Value<DateTime?> updatedAt;
+  const LancamentosCompanion({
+    this.id = const Value.absent(),
+    this.descricao = const Value.absent(),
+    this.valor = const Value.absent(),
+    this.isReceita = const Value.absent(),
+    this.data = const Value.absent(),
+    this.categoria = const Value.absent(),
+    this.observacao = const Value.absent(),
+    this.installmentCount = const Value.absent(),
+    this.isPinned = const Value.absent(),
+    this.pinnedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  LancamentosCompanion.insert({
+    this.id = const Value.absent(),
+    this.descricao = const Value.absent(),
+    required double valor,
+    this.isReceita = const Value.absent(),
+    required DateTime data,
+    this.categoria = const Value.absent(),
+    this.observacao = const Value.absent(),
+    this.installmentCount = const Value.absent(),
+    this.isPinned = const Value.absent(),
+    this.pinnedAt = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  })  : valor = Value(valor),
+        data = Value(data);
+  static Insertable<Lancamento> custom({
+    Expression<int>? id,
+    Expression<String>? descricao,
+    Expression<double>? valor,
+    Expression<bool>? isReceita,
+    Expression<DateTime>? data,
+    Expression<String>? categoria,
+    Expression<String>? observacao,
+    Expression<int>? installmentCount,
+    Expression<bool>? isPinned,
+    Expression<DateTime>? pinnedAt,
+    Expression<DateTime>? deletedAt,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (descricao != null) 'descricao': descricao,
+      if (valor != null) 'valor': valor,
+      if (isReceita != null) 'is_receita': isReceita,
+      if (data != null) 'data': data,
+      if (categoria != null) 'categoria': categoria,
+      if (observacao != null) 'observacao': observacao,
+      if (installmentCount != null) 'installment_count': installmentCount,
+      if (isPinned != null) 'is_pinned': isPinned,
+      if (pinnedAt != null) 'pinned_at': pinnedAt,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  LancamentosCompanion copyWith(
+      {Value<int>? id,
+      Value<String?>? descricao,
+      Value<double>? valor,
+      Value<bool>? isReceita,
+      Value<DateTime>? data,
+      Value<String>? categoria,
+      Value<String?>? observacao,
+      Value<int>? installmentCount,
+      Value<bool>? isPinned,
+      Value<DateTime?>? pinnedAt,
+      Value<DateTime?>? deletedAt,
+      Value<DateTime?>? createdAt,
+      Value<DateTime?>? updatedAt}) {
+    return LancamentosCompanion(
+      id: id ?? this.id,
+      descricao: descricao ?? this.descricao,
+      valor: valor ?? this.valor,
+      isReceita: isReceita ?? this.isReceita,
+      data: data ?? this.data,
+      categoria: categoria ?? this.categoria,
+      observacao: observacao ?? this.observacao,
+      installmentCount: installmentCount ?? this.installmentCount,
+      isPinned: isPinned ?? this.isPinned,
+      pinnedAt: pinnedAt ?? this.pinnedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (descricao.present) {
+      map['descricao'] = Variable<String>(descricao.value);
+    }
+    if (valor.present) {
+      map['valor'] = Variable<double>(valor.value);
+    }
+    if (isReceita.present) {
+      map['is_receita'] = Variable<bool>(isReceita.value);
+    }
+    if (data.present) {
+      map['data'] = Variable<DateTime>(data.value);
+    }
+    if (categoria.present) {
+      map['categoria'] = Variable<String>(categoria.value);
+    }
+    if (observacao.present) {
+      map['observacao'] = Variable<String>(observacao.value);
+    }
+    if (installmentCount.present) {
+      map['installment_count'] = Variable<int>(installmentCount.value);
+    }
+    if (isPinned.present) {
+      map['is_pinned'] = Variable<bool>(isPinned.value);
+    }
+    if (pinnedAt.present) {
+      map['pinned_at'] = Variable<DateTime>(pinnedAt.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LancamentosCompanion(')
+          ..write('id: $id, ')
+          ..write('descricao: $descricao, ')
+          ..write('valor: $valor, ')
+          ..write('isReceita: $isReceita, ')
+          ..write('data: $data, ')
+          ..write('categoria: $categoria, ')
+          ..write('observacao: $observacao, ')
+          ..write('installmentCount: $installmentCount, ')
+          ..write('isPinned: $isPinned, ')
+          ..write('pinnedAt: $pinnedAt, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ConfiguracoesTable extends Configuracoes
+    with TableInfo<$ConfiguracoesTable, Configuracoe> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ConfiguracoesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _chaveMeta = const VerificationMeta('chave');
+  @override
+  late final GeneratedColumn<String> chave = GeneratedColumn<String>(
+      'chave', aliasedName, false,
+      additionalChecks:
+          GeneratedColumn.checkTextLength(minTextLength: 1, maxTextLength: 100),
+      type: DriftSqlType.string,
+      requiredDuringInsert: true);
+  static const VerificationMeta _valorMeta = const VerificationMeta('valor');
+  @override
+  late final GeneratedColumn<String> valor = GeneratedColumn<String>(
+      'valor', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  @override
+  List<GeneratedColumn> get $columns => [chave, valor];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'configuracoes';
+  @override
+  VerificationContext validateIntegrity(Insertable<Configuracoe> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('chave')) {
+      context.handle(
+          _chaveMeta, chave.isAcceptableOrUnknown(data['chave']!, _chaveMeta));
+    } else if (isInserting) {
+      context.missing(_chaveMeta);
+    }
+    if (data.containsKey('valor')) {
+      context.handle(
+          _valorMeta, valor.isAcceptableOrUnknown(data['valor']!, _valorMeta));
+    } else if (isInserting) {
+      context.missing(_valorMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {chave};
+  @override
+  Configuracoe map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Configuracoe(
+      chave: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}chave'])!,
+      valor: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}valor'])!,
+    );
+  }
+
+  @override
+  $ConfiguracoesTable createAlias(String alias) {
+    return $ConfiguracoesTable(attachedDatabase, alias);
+  }
+}
+
+class Configuracoe extends DataClass implements Insertable<Configuracoe> {
+  final String chave;
+  final String valor;
+  const Configuracoe({required this.chave, required this.valor});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['chave'] = Variable<String>(chave);
+    map['valor'] = Variable<String>(valor);
+    return map;
+  }
+
+  ConfiguracoesCompanion toCompanion(bool nullToAbsent) {
+    return ConfiguracoesCompanion(
+      chave: Value(chave),
+      valor: Value(valor),
+    );
+  }
+
+  factory Configuracoe.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Configuracoe(
+      chave: serializer.fromJson<String>(json['chave']),
+      valor: serializer.fromJson<String>(json['valor']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'chave': serializer.toJson<String>(chave),
+      'valor': serializer.toJson<String>(valor),
+    };
+  }
+
+  Configuracoe copyWith({String? chave, String? valor}) => Configuracoe(
+        chave: chave ?? this.chave,
+        valor: valor ?? this.valor,
+      );
+  Configuracoe copyWithCompanion(ConfiguracoesCompanion data) {
+    return Configuracoe(
+      chave: data.chave.present ? data.chave.value : this.chave,
+      valor: data.valor.present ? data.valor.value : this.valor,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Configuracoe(')
+          ..write('chave: $chave, ')
+          ..write('valor: $valor')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(chave, valor);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Configuracoe &&
+          other.chave == this.chave &&
+          other.valor == this.valor);
+}
+
+class ConfiguracoesCompanion extends UpdateCompanion<Configuracoe> {
+  final Value<String> chave;
+  final Value<String> valor;
+  final Value<int> rowid;
+  const ConfiguracoesCompanion({
+    this.chave = const Value.absent(),
+    this.valor = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ConfiguracoesCompanion.insert({
+    required String chave,
+    required String valor,
+    this.rowid = const Value.absent(),
+  })  : chave = Value(chave),
+        valor = Value(valor);
+  static Insertable<Configuracoe> custom({
+    Expression<String>? chave,
+    Expression<String>? valor,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (chave != null) 'chave': chave,
+      if (valor != null) 'valor': valor,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ConfiguracoesCompanion copyWith(
+      {Value<String>? chave, Value<String>? valor, Value<int>? rowid}) {
+    return ConfiguracoesCompanion(
+      chave: chave ?? this.chave,
+      valor: valor ?? this.valor,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (chave.present) {
+      map['chave'] = Variable<String>(chave.value);
+    }
+    if (valor.present) {
+      map['valor'] = Variable<String>(valor.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ConfiguracoesCompanion(')
+          ..write('chave: $chave, ')
+          ..write('valor: $valor, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3272,6 +4105,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $ObservacoesAulaTable(this);
   late final $NotasAulaTable notasAula = $NotasAulaTable(this);
   late final $NotasAlunoTable notasAluno = $NotasAlunoTable(this);
+  late final $LancamentosTable lancamentos = $LancamentosTable(this);
+  late final $ConfiguracoesTable configuracoes = $ConfiguracoesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3285,7 +4120,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         conteudosAula,
         observacoesAula,
         notasAula,
-        notasAluno
+        notasAluno,
+        lancamentos,
+        configuracoes
       ];
 }
 
@@ -5142,6 +5979,417 @@ typedef $$NotasAlunoTableProcessedTableManager = ProcessedTableManager<
     ),
     NotasAlunoData,
     PrefetchHooks Function()>;
+typedef $$LancamentosTableCreateCompanionBuilder = LancamentosCompanion
+    Function({
+  Value<int> id,
+  Value<String?> descricao,
+  required double valor,
+  Value<bool> isReceita,
+  required DateTime data,
+  Value<String> categoria,
+  Value<String?> observacao,
+  Value<int> installmentCount,
+  Value<bool> isPinned,
+  Value<DateTime?> pinnedAt,
+  Value<DateTime?> deletedAt,
+  Value<DateTime?> createdAt,
+  Value<DateTime?> updatedAt,
+});
+typedef $$LancamentosTableUpdateCompanionBuilder = LancamentosCompanion
+    Function({
+  Value<int> id,
+  Value<String?> descricao,
+  Value<double> valor,
+  Value<bool> isReceita,
+  Value<DateTime> data,
+  Value<String> categoria,
+  Value<String?> observacao,
+  Value<int> installmentCount,
+  Value<bool> isPinned,
+  Value<DateTime?> pinnedAt,
+  Value<DateTime?> deletedAt,
+  Value<DateTime?> createdAt,
+  Value<DateTime?> updatedAt,
+});
+
+class $$LancamentosTableFilterComposer
+    extends Composer<_$AppDatabase, $LancamentosTable> {
+  $$LancamentosTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get descricao => $composableBuilder(
+      column: $table.descricao, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<double> get valor => $composableBuilder(
+      column: $table.valor, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isReceita => $composableBuilder(
+      column: $table.isReceita, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get data => $composableBuilder(
+      column: $table.data, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get categoria => $composableBuilder(
+      column: $table.categoria, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get observacao => $composableBuilder(
+      column: $table.observacao, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<int> get installmentCount => $composableBuilder(
+      column: $table.installmentCount,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<bool> get isPinned => $composableBuilder(
+      column: $table.isPinned, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get pinnedAt => $composableBuilder(
+      column: $table.pinnedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+      column: $table.deletedAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnFilters(column));
+}
+
+class $$LancamentosTableOrderingComposer
+    extends Composer<_$AppDatabase, $LancamentosTable> {
+  $$LancamentosTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+      column: $table.id, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get descricao => $composableBuilder(
+      column: $table.descricao, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<double> get valor => $composableBuilder(
+      column: $table.valor, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isReceita => $composableBuilder(
+      column: $table.isReceita, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get data => $composableBuilder(
+      column: $table.data, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get categoria => $composableBuilder(
+      column: $table.categoria, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get observacao => $composableBuilder(
+      column: $table.observacao, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<int> get installmentCount => $composableBuilder(
+      column: $table.installmentCount,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<bool> get isPinned => $composableBuilder(
+      column: $table.isPinned, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get pinnedAt => $composableBuilder(
+      column: $table.pinnedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+      column: $table.deletedAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+      column: $table.createdAt, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+      column: $table.updatedAt, builder: (column) => ColumnOrderings(column));
+}
+
+class $$LancamentosTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LancamentosTable> {
+  $$LancamentosTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get descricao =>
+      $composableBuilder(column: $table.descricao, builder: (column) => column);
+
+  GeneratedColumn<double> get valor =>
+      $composableBuilder(column: $table.valor, builder: (column) => column);
+
+  GeneratedColumn<bool> get isReceita =>
+      $composableBuilder(column: $table.isReceita, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+
+  GeneratedColumn<String> get categoria =>
+      $composableBuilder(column: $table.categoria, builder: (column) => column);
+
+  GeneratedColumn<String> get observacao => $composableBuilder(
+      column: $table.observacao, builder: (column) => column);
+
+  GeneratedColumn<int> get installmentCount => $composableBuilder(
+      column: $table.installmentCount, builder: (column) => column);
+
+  GeneratedColumn<bool> get isPinned =>
+      $composableBuilder(column: $table.isPinned, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get pinnedAt =>
+      $composableBuilder(column: $table.pinnedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$LancamentosTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $LancamentosTable,
+    Lancamento,
+    $$LancamentosTableFilterComposer,
+    $$LancamentosTableOrderingComposer,
+    $$LancamentosTableAnnotationComposer,
+    $$LancamentosTableCreateCompanionBuilder,
+    $$LancamentosTableUpdateCompanionBuilder,
+    (Lancamento, BaseReferences<_$AppDatabase, $LancamentosTable, Lancamento>),
+    Lancamento,
+    PrefetchHooks Function()> {
+  $$LancamentosTableTableManager(_$AppDatabase db, $LancamentosTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LancamentosTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LancamentosTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LancamentosTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String?> descricao = const Value.absent(),
+            Value<double> valor = const Value.absent(),
+            Value<bool> isReceita = const Value.absent(),
+            Value<DateTime> data = const Value.absent(),
+            Value<String> categoria = const Value.absent(),
+            Value<String?> observacao = const Value.absent(),
+            Value<int> installmentCount = const Value.absent(),
+            Value<bool> isPinned = const Value.absent(),
+            Value<DateTime?> pinnedAt = const Value.absent(),
+            Value<DateTime?> deletedAt = const Value.absent(),
+            Value<DateTime?> createdAt = const Value.absent(),
+            Value<DateTime?> updatedAt = const Value.absent(),
+          }) =>
+              LancamentosCompanion(
+            id: id,
+            descricao: descricao,
+            valor: valor,
+            isReceita: isReceita,
+            data: data,
+            categoria: categoria,
+            observacao: observacao,
+            installmentCount: installmentCount,
+            isPinned: isPinned,
+            pinnedAt: pinnedAt,
+            deletedAt: deletedAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+          ),
+          createCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String?> descricao = const Value.absent(),
+            required double valor,
+            Value<bool> isReceita = const Value.absent(),
+            required DateTime data,
+            Value<String> categoria = const Value.absent(),
+            Value<String?> observacao = const Value.absent(),
+            Value<int> installmentCount = const Value.absent(),
+            Value<bool> isPinned = const Value.absent(),
+            Value<DateTime?> pinnedAt = const Value.absent(),
+            Value<DateTime?> deletedAt = const Value.absent(),
+            Value<DateTime?> createdAt = const Value.absent(),
+            Value<DateTime?> updatedAt = const Value.absent(),
+          }) =>
+              LancamentosCompanion.insert(
+            id: id,
+            descricao: descricao,
+            valor: valor,
+            isReceita: isReceita,
+            data: data,
+            categoria: categoria,
+            observacao: observacao,
+            installmentCount: installmentCount,
+            isPinned: isPinned,
+            pinnedAt: pinnedAt,
+            deletedAt: deletedAt,
+            createdAt: createdAt,
+            updatedAt: updatedAt,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$LancamentosTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $LancamentosTable,
+    Lancamento,
+    $$LancamentosTableFilterComposer,
+    $$LancamentosTableOrderingComposer,
+    $$LancamentosTableAnnotationComposer,
+    $$LancamentosTableCreateCompanionBuilder,
+    $$LancamentosTableUpdateCompanionBuilder,
+    (Lancamento, BaseReferences<_$AppDatabase, $LancamentosTable, Lancamento>),
+    Lancamento,
+    PrefetchHooks Function()>;
+typedef $$ConfiguracoesTableCreateCompanionBuilder = ConfiguracoesCompanion
+    Function({
+  required String chave,
+  required String valor,
+  Value<int> rowid,
+});
+typedef $$ConfiguracoesTableUpdateCompanionBuilder = ConfiguracoesCompanion
+    Function({
+  Value<String> chave,
+  Value<String> valor,
+  Value<int> rowid,
+});
+
+class $$ConfiguracoesTableFilterComposer
+    extends Composer<_$AppDatabase, $ConfiguracoesTable> {
+  $$ConfiguracoesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get chave => $composableBuilder(
+      column: $table.chave, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get valor => $composableBuilder(
+      column: $table.valor, builder: (column) => ColumnFilters(column));
+}
+
+class $$ConfiguracoesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ConfiguracoesTable> {
+  $$ConfiguracoesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get chave => $composableBuilder(
+      column: $table.chave, builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get valor => $composableBuilder(
+      column: $table.valor, builder: (column) => ColumnOrderings(column));
+}
+
+class $$ConfiguracoesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ConfiguracoesTable> {
+  $$ConfiguracoesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get chave =>
+      $composableBuilder(column: $table.chave, builder: (column) => column);
+
+  GeneratedColumn<String> get valor =>
+      $composableBuilder(column: $table.valor, builder: (column) => column);
+}
+
+class $$ConfiguracoesTableTableManager extends RootTableManager<
+    _$AppDatabase,
+    $ConfiguracoesTable,
+    Configuracoe,
+    $$ConfiguracoesTableFilterComposer,
+    $$ConfiguracoesTableOrderingComposer,
+    $$ConfiguracoesTableAnnotationComposer,
+    $$ConfiguracoesTableCreateCompanionBuilder,
+    $$ConfiguracoesTableUpdateCompanionBuilder,
+    (
+      Configuracoe,
+      BaseReferences<_$AppDatabase, $ConfiguracoesTable, Configuracoe>
+    ),
+    Configuracoe,
+    PrefetchHooks Function()> {
+  $$ConfiguracoesTableTableManager(_$AppDatabase db, $ConfiguracoesTable table)
+      : super(TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ConfiguracoesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ConfiguracoesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ConfiguracoesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<String> chave = const Value.absent(),
+            Value<String> valor = const Value.absent(),
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              ConfiguracoesCompanion(
+            chave: chave,
+            valor: valor,
+            rowid: rowid,
+          ),
+          createCompanionCallback: ({
+            required String chave,
+            required String valor,
+            Value<int> rowid = const Value.absent(),
+          }) =>
+              ConfiguracoesCompanion.insert(
+            chave: chave,
+            valor: valor,
+            rowid: rowid,
+          ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ));
+}
+
+typedef $$ConfiguracoesTableProcessedTableManager = ProcessedTableManager<
+    _$AppDatabase,
+    $ConfiguracoesTable,
+    Configuracoe,
+    $$ConfiguracoesTableFilterComposer,
+    $$ConfiguracoesTableOrderingComposer,
+    $$ConfiguracoesTableAnnotationComposer,
+    $$ConfiguracoesTableCreateCompanionBuilder,
+    $$ConfiguracoesTableUpdateCompanionBuilder,
+    (
+      Configuracoe,
+      BaseReferences<_$AppDatabase, $ConfiguracoesTable, Configuracoe>
+    ),
+    Configuracoe,
+    PrefetchHooks Function()>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5164,4 +6412,8 @@ class $AppDatabaseManager {
       $$NotasAulaTableTableManager(_db, _db.notasAula);
   $$NotasAlunoTableTableManager get notasAluno =>
       $$NotasAlunoTableTableManager(_db, _db.notasAluno);
+  $$LancamentosTableTableManager get lancamentos =>
+      $$LancamentosTableTableManager(_db, _db.lancamentos);
+  $$ConfiguracoesTableTableManager get configuracoes =>
+      $$ConfiguracoesTableTableManager(_db, _db.configuracoes);
 }

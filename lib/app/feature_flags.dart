@@ -8,7 +8,7 @@
 /// Toggle to show/hide backup UI across the app.
 ///
 /// Default: false for the MVP (backup reserved for Plano VIP).
-const bool isBackupEnabled = false;
+const bool isBackupEnabled = true;
 
 /// Toggle to show/hide donation (PIX) UI across the app.
 ///

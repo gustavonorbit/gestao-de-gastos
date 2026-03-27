@@ -13,20 +13,18 @@ import 'package:educa_plus/app/router.dart' as app;
 
 void main() {
   testWidgets('App shows welcome scaffold', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
     await tester.pumpWidget(
       ProviderScope(
         child: MaterialApp.router(
-          title: 'Educa+',
+          title: 'Gestão de Gastos',
           theme: app.buildTheme(),
           routerConfig: app.buildRouter(),
         ),
       ),
     );
 
-    // Verify that we land on the classes list.
-    // (Avoid pumpAndSettle because Riverpod/async loading can keep scheduling frames.)
+    // Verify that we land on the Gastos home screen.
     await tester.pump(const Duration(milliseconds: 50));
-    expect(find.text('Turmas'), findsOneWidget);
+    expect(find.text('Gastos'), findsWidgets);
   });
 }

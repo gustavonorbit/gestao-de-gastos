@@ -1,46 +1,76 @@
-// Domain entity for a financial transaction.
-//
-// Note: to remain consistent with existing entities in the project,
-// `id` and `createdAt` are nullable to allow constructing instances
-// before persistence. This is a deliberate assumption to match
-// repository/entity patterns already used in the codebase.
-
+/// Entidade de domínio para um lançamento financeiro.
+///
+/// `id`, `createdAt` e `updatedAt` são nulos antes da persistência — padrão
+/// do projeto para entidades que passam pelo repository.
 class Transaction {
   final int? id;
-  final double valor;
-  final DateTime data;
   final String? descricao;
-  final String categoria;
+  final double valor;
+  /// `true` = entrada (receita), `false` = saída (despesa).
   final bool isReceita;
+  final DateTime data;
+  final String categoria;
+  final String? observacao;
+  /// Quantidade de parcelas (1 = à vista).
+  final int installmentCount;
+  /// Quantidade de parcelas já pagas.
+  final int paidInstallmentsCount;
+  /// Lançamento fixado no topo da lista.
+  final bool isPinned;
+  /// Momento em que foi fixado (ordenação estável).
+  final DateTime? pinnedAt;
+  final DateTime? deletedAt;
   final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   Transaction({
     this.id,
-    required this.valor,
-    required this.data,
     this.descricao,
-    required this.categoria,
+    required this.valor,
     this.isReceita = false,
+    required this.data,
+    required this.categoria,
+    this.observacao,
+    this.installmentCount = 1,
+    this.paidInstallmentsCount = 0,
+    this.isPinned = false,
+    this.pinnedAt,
+    this.deletedAt,
     this.createdAt,
+    this.updatedAt,
   });
 
   Transaction copyWith({
     int? id,
-    double? valor,
-    DateTime? data,
     String? descricao,
-    String? categoria,
+    double? valor,
     bool? isReceita,
+    DateTime? data,
+    String? categoria,
+    String? observacao,
+    int? installmentCount,
+    int? paidInstallmentsCount,
+    bool? isPinned,
+    DateTime? pinnedAt,
+    DateTime? deletedAt,
     DateTime? createdAt,
+    DateTime? updatedAt,
   }) {
     return Transaction(
       id: id ?? this.id,
-      valor: valor ?? this.valor,
-      data: data ?? this.data,
       descricao: descricao ?? this.descricao,
-      categoria: categoria ?? this.categoria,
+      valor: valor ?? this.valor,
       isReceita: isReceita ?? this.isReceita,
+      data: data ?? this.data,
+      categoria: categoria ?? this.categoria,
+      observacao: observacao ?? this.observacao,
+      installmentCount: installmentCount ?? this.installmentCount,
+      paidInstallmentsCount: paidInstallmentsCount ?? this.paidInstallmentsCount,
+      isPinned: isPinned ?? this.isPinned,
+      pinnedAt: pinnedAt ?? this.pinnedAt,
+      deletedAt: deletedAt ?? this.deletedAt,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 }

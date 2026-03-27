@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:educa_plus/domain/entities/turma.dart';
 import 'package:educa_plus/providers/turma_notifier.dart';
 import 'package:educa_plus/app/providers.dart'
-  show alunoRepositoryProvider, turmaRepositoryProvider, dbProvider;
+    show alunoRepositoryProvider, turmaRepositoryProvider, dbProvider;
 import 'package:educa_plus/ui/feedback/app_feedback.dart';
 import '../students/student_name_parser.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
@@ -14,6 +14,21 @@ import 'package:educa_plus/ui/widgets/bottom_action_area.dart';
 enum _ImportSource { camera, gallery }
 
 enum _StudentAddMethod { camera, gallery, manual }
+
+/// Valid category slugs for the "lançamento" form.
+const _kValidCategories = <String>{
+  'alimentacao',
+  'transporte',
+  'moradia',
+  'contas',
+  'saude',
+  'lazer',
+  'educacao',
+  'assinaturas',
+  'compras',
+  'investimentos',
+  'outros',
+};
 
 class TurmaFormScreen extends ConsumerStatefulWidget {
   final int? turmaId;
@@ -51,49 +66,60 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
   bool _dirtyDialogOpen = false;
   _TurmaSnapshot? _initialSnapshot;
 
-  bool _shouldAutofocusPendingLast = false;
-
-  List<String> _pendingNames = <String>[];
-  bool _loadingAlunos = false;
-  List<_AlunoRow> _alunosAtivos = const [];
-  final Map<int, String> _editedActiveStudentNames = <int, String>{};
-  bool _importingStudents = false;
-
   Turma? _editingTurma;
 
-  // Scroll controller to support programmatic scrolling to pending students
   late final ScrollController _scrollController;
-  // Key to identify the pending students editor for scrolling
-  final GlobalKey _pendingEditorKey = GlobalKey();
 
-  bool get _hasManualPendingRow =>
-      _pendingNames.isNotEmpty && _pendingNames.last.trim().isEmpty;
+  // Legacy student fields (kept for _save / domain compatibility).
+  List<String> _pendingNames = [];
+  List<_AlunoRow> _alunosAtivos = [];
+  final Map<int, String> _editedActiveStudentNames = {};
+  bool _importingStudents = false;
+  // ignore: unused_field
+  bool _loadingAlunos = false;
+  // ignore: unused_field
+  bool _shouldAutofocusPendingLast = false;
 
   static const List<String> _series = <String>[
-    '1º',
-    '2º',
-    '3º',
-    '4º',
-    '5º',
-    '6º',
-    '7º',
-    '8º',
-    '9º',
-    '10º',
+    '1º', '2º', '3º', '4º', '5º',
+    '6º', '7º', '8º', '9º', '10º',
   ];
 
   static final List<String> _letras = List<String>.generate(
       26, (i) => String.fromCharCode('A'.codeUnitAt(0) + i));
 
+  // --------------- Currency helpers ---------------
+
+  String _normalizeCurrencyPtBr(String raw) {
+    final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.isEmpty) return '';
+
+    final padded = digits.padLeft(3, '0');
+    final cents = padded.substring(padded.length - 2);
+    final inteiro = padded.substring(0, padded.length - 2);
+
+    final inteiroLimpo = inteiro.replaceFirst(RegExp(r'^0+'), '');
+    final inteiroFinal = inteiroLimpo.isEmpty ? '0' : inteiroLimpo;
+
+    return '$inteiroFinal,$cents';
+  }
+
+  double? _parseCurrencyPtBrToDouble(String raw) {
+    final normalizado = _normalizeCurrencyPtBr(raw);
+    if (normalizado.isEmpty) return null;
+    final asDot = normalizado.replaceAll('.', '').replaceAll(',', '.');
+    return double.tryParse(asDot);
+  }
+
+  // --------------- Lifecycle ---------------
+
   @override
   void initState() {
     super.initState();
 
-    // Start with empty controllers; edit mode will populate after loading.
     _instituicaoController = TextEditingController();
     _disciplinaController = TextEditingController();
 
-    // Mark dirty when user edits text fields.
     _instituicaoController.addListener(_onAnyFieldChanged);
     _disciplinaController.addListener(_onAnyFieldChanged);
 
@@ -110,16 +136,11 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
         setState(() {
           _pendingNames = List<String>.from(names);
         });
-        // In debug/test scenarios, when the test harness injects pending
-        // names via the debug binder, mark the form as dirty to emulate the
-        // real import flow which calls `_markDirty()` after adding names.
         _markDirty();
       });
       return true;
     }());
 
-    // Debug hooks: allow tests to prefill turma fields without interacting
-    // with dropdowns. This keeps test code deterministic.
     if (widget.debugInitialInstituicao != null) {
       _instituicaoController.text = widget.debugInitialInstituicao!;
     }
@@ -135,12 +156,11 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
     final turmaId = widget.turmaId;
 
     if (turmaId != null) {
-      // EDIT MODE: load turma from provider/notifier and prefill.
       final turma = await _loadTurmaById(turmaId);
       if (!mounted) return;
       if (turma == null) {
-        AppFeedback.show(context, message: 'Turma não encontrada.', type: FeedbackType.error);
-        // Return to previous screen (likely the list) to avoid dead-end.
+        AppFeedback.show(context,
+            message: 'Turma não encontrada.', type: FeedbackType.error);
         context.pop();
         return;
       }
@@ -150,11 +170,26 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
       });
 
       _prefillFromTurma(turma);
+
+      // Normalize legacy serie values that are not valid categories.
+      // Must happen BEFORE any await to avoid a rebuild with an invalid
+      // dropdown value.
+      if (_selectedSerie != null &&
+          !_kValidCategories.contains(_selectedSerie)) {
+        _selectedSerie = null;
+      }
+
+      // Normalize legacy letra values that are not valid types.
+      if (_selectedLetra != null &&
+          _selectedLetra != 'entrada' &&
+          _selectedLetra != 'saida') {
+        _selectedLetra = null;
+      }
+
       await _loadAlunosAtivos();
 
       _captureInitialSnapshot();
     } else {
-      // CREATE MODE: defaults.
       setState(() {
         _ativa = true;
         _editingTurma = null;
@@ -162,34 +197,24 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
 
       _captureInitialSnapshot();
     }
-
-    // Import is now manual via the Students '+' button.
   }
 
   Future<Turma?> _loadTurmaById(int id) async {
-    // Prefer notifier because it can hit DB if needed.
     final notifier = ref.read(turmaListProvider.notifier);
     try {
       await notifier.load();
-    } catch (_) {
-      // Ignore; we'll try to read whatever is available.
-    }
+    } catch (_) {}
 
     final async = ref.read(turmaListProvider);
     final turmas = async.asData?.value ?? const <Turma>[];
     for (final t in turmas) {
       if (t.id == id) return t;
     }
-    // Fallback: if the turma isn't present in the in-memory list (e.g. it's
-    // inactive and the current list was loaded onlyActive=true), load it
-    // directly from the repository so the form can edit/reactivate it.
     final repo = ref.read(turmaRepositoryProvider);
     try {
       final fromDb = await repo.getById(id);
       if (fromDb != null) return fromDb;
-    } catch (_) {
-      // ignore and return null below
-    }
+    } catch (_) {}
     return null;
   }
 
@@ -216,8 +241,6 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
   }
 
   _TurmaSnapshot _currentSnapshot() {
-    // Note: `_pendingNames` can include a manual empty row; keep it as-is so
-    // navigating back after adding a manual row triggers the reminder.
     return _TurmaSnapshot(
       instituicao: _instituicaoController.text,
       disciplina: _disciplinaController.text,
@@ -283,10 +306,10 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
     return shouldLeave == true;
   }
 
+  // --------------- Legacy student methods (kept for _save compatibility) ---------------
+
+  // ignore: unused_element
   Future<void> _maybePromptImportStudents() async {
-    // This is now user-driven via the '+' button; allow opening even before the
-    // turma is saved (we'll keep the imported names in `_pendingNames` and
-    // persist them on the next Save).
     if (_importingStudents) return;
 
     final method = await showModalBottomSheet<_StudentAddMethod>(
@@ -342,10 +365,6 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
         ? _ImportSource.camera
         : _ImportSource.gallery;
 
-    // In create mode we stay on the same screen: user will review names here and
-    // then hit Save again to persist students and return to the list.
-
-    // For camera, show a quick "how to take the best photo" dialog first.
     if (source == _ImportSource.camera) {
       final proceed = await showDialog<bool>(
         context: context,
@@ -382,7 +401,6 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
       _pendingNames.add('');
       _shouldAutofocusPendingLast = true;
     });
-
     _markDirty();
   }
 
@@ -411,7 +429,6 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
         if (!mounted) return;
 
         setState(() {
-          // Append while keeping UX predictable (dedupe case-insensitively).
           final seen = _pendingNames.map((e) => e.toLowerCase()).toSet();
           for (final n in names) {
             final c = n.trim();
@@ -420,27 +437,29 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
           }
         });
 
-        // Mark the form as dirty after importing names so the user cannot
-        // accidentally leave the screen losing imported students.
         _markDirty();
 
         if (!mounted) return;
         if (names.isEmpty) {
-          AppFeedback.show(context, message: 'Não consegui detectar nomes nessa imagem. Tente outra foto.', type: FeedbackType.warning);
+          AppFeedback.show(context,
+              message: 'Não consegui detectar nomes nessa imagem. Tente outra foto.',
+              type: FeedbackType.warning);
         } else {
-          AppFeedback.show(context, message: 'Detectei ${names.length} nome(s). Revise e toque em salvar.', type: FeedbackType.info);
+          AppFeedback.show(context,
+              message: 'Detectei ${names.length} nome(s). Revise e toque em salvar.',
+              type: FeedbackType.info);
         }
       } finally {
         await recognizer.close();
       }
     } catch (e) {
       if (!mounted) return;
-      AppFeedback.show(context, message: 'Erro ao importar alunos: $e', type: FeedbackType.error);
+      AppFeedback.show(context,
+          message: 'Erro ao importar alunos: $e', type: FeedbackType.error);
     } finally {
       if (mounted) {
         setState(() {
           _importingStudents = false;
-          // Defensive: ensure the Save button is never stuck disabled after an import attempt.
           _saving = false;
         });
       }
@@ -467,6 +486,7 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
     }
   }
 
+  // ignore: unused_element
   void _removePendingName(int index) {
     if (index < 0 || index >= _pendingNames.length) return;
 
@@ -476,10 +496,11 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
     _markDirty();
 
     if (!mounted) return;
-
-    AppFeedback.show(context, message: '"$removedName" removido.', type: FeedbackType.info);
+    AppFeedback.show(context,
+        message: '"$removedName" removido.', type: FeedbackType.info);
   }
 
+  // ignore: unused_element
   Future<void> _deactivateAluno({required int id, required String nome}) async {
     final repo = ref.read(alunoRepositoryProvider);
     await repo.deactivate(id);
@@ -489,11 +510,14 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
     });
     _markDirty();
 
-    // Drop any pending edits for this student.
     _editedActiveStudentNames.remove(id);
 
-    AppFeedback.show(context, message: '"$nome" foi para a lista de inativos.', type: FeedbackType.success);
+    AppFeedback.show(context,
+        message: '"$nome" foi para a lista de inativos.',
+        type: FeedbackType.success);
   }
+
+  // --------------- Dispose ---------------
 
   @override
   void dispose() {
@@ -505,24 +529,19 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
     super.dispose();
   }
 
+  // --------------- Save (domain logic — NOT CHANGED) ---------------
+
   Future<void> _save() async {
     final formOk = _formKey.currentState?.validate() ?? false;
-    // Special case: when we are in the create route (`widget.turmaId == null`) but
-    // `_editingTurma?.id != null` it means the turma was just created in this
-    // screen and we should still allow saving students even if the form is
-    // invalid. Similarly, when editing an existing turma (widget.turmaId !=
-    // null and `_editingTurma?.id != null`) we also want to allow the student-
-    // only save path when the form is invalid. Only block entirely when the
-    // form is invalid and we are not in one of those two situations.
     final hasExistingTurmaInCreateFlow =
         (widget.turmaId == null) && (_editingTurma?.id != null);
     final editingExistingTurma = _editingTurma?.id != null;
-    if (!formOk && !(hasExistingTurmaInCreateFlow || editingExistingTurma))
+    if (!formOk && !(hasExistingTurmaInCreateFlow || editingExistingTurma)) {
       return;
+    }
 
     final anoLetivo = (_series.indexOf(_selectedSerie ?? '') + 1);
 
-    // Data integrity: instituição must be exactly what the user typed.
     final instituicao = _instituicaoController.text.trim();
 
     final displayNome = [
@@ -543,30 +562,23 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
       updatedAt: DateTime.now(),
     );
 
-    // Capture whether this turma was inactive before the save; used to
-    // display a reactivation confirmation after saving.
     final wasPreviouslyInactive = _editingTurma?.ativa == false;
 
-  setState(() => _saving = true);
+    setState(() => _saving = true);
     try {
       final notifier = ref.read(turmaListProvider.notifier);
 
-      // Decide whether this turma already exists in the DB. Note that
-      // `_editingTurma?.id != null` means we have an id from a prior
-      // successful create (even if widget.turmaId == null for the create route).
       final turmaExistsInDb = _editingTurma?.id != null;
 
-      // Prepare cleaned pending names once.
       final cleanedPending = _pendingNames
           .map((e) => e.trim().replaceAll(RegExp(r'\s+'), ' '))
           .where((e) => e.isNotEmpty)
           .toList();
 
-      // Validate the form now.
+      // Re-validate inside save (matches original logic).
       final formOk = _formKey.currentState?.validate() ?? false;
 
       if (!turmaExistsInDb) {
-        // FIRST-TIME CREATE: require form to be valid.
         if (!formOk) return;
 
         final insertedId = await notifier.addWithStudentsAndReturnId(
@@ -586,20 +598,13 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
           updatedAt: newTurma.updatedAt,
         );
       } else {
-        // TURMA ALREADY EXISTS: two explicit paths
         if (formOk) {
-          // User intends to update turma fields and students together.
           await notifier.updateWithStudents(
             newTurma,
             cleanedPending,
             _editedActiveStudentNames,
           );
         } else {
-          // Form is invalid but turma exists: allow saving students only
-          // (pending names and edited active names) without touching the
-          // Turma row. This prevents overwriting required turma fields with
-          // invalid values while still letting the teacher persist student
-          // changes.
           if ((cleanedPending.isEmpty) && _editedActiveStudentNames.isEmpty) {
             // Nothing to do.
           } else {
@@ -622,41 +627,42 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
               }
             });
 
-            // Ensure the in-memory list is refreshed.
             await notifier.load();
           }
         }
       }
 
-      // Clear local pending/edits now that they've been persisted.
       _pendingNames.clear();
       _editedActiveStudentNames.clear();
 
-      // Navigation rules:
-      // - Edit route: pop after saving.
-      // - Create route: after saving, return to the list of turmas.
       if (!mounted) return;
 
-      // After persisting successfully, consider the current UI state saved.
       _captureInitialSnapshot();
 
-      // If this turma was previously inactive and the user reactivated it,
-      // show a confirmation snackbar.
-      // Show success feedback replacing the loading indicator.
       if (wasPreviouslyInactive && newTurma.ativa == true) {
-        if (mounted) AppFeedback.show(context, message: 'Turma reativada com sucesso', type: FeedbackType.success);
+        if (mounted) {
+          AppFeedback.show(context,
+              message: 'Turma reativada com sucesso',
+              type: FeedbackType.success);
+        }
       } else {
-        if (mounted) AppFeedback.show(context, message: 'Turma salva com sucesso', type: FeedbackType.success);
+        if (mounted) {
+          AppFeedback.show(context,
+              message: 'Turma salva com sucesso', type: FeedbackType.success);
+        }
       }
 
       context.pop();
     } catch (e) {
       if (!mounted) return;
-      AppFeedback.show(context, message: 'Erro ao salvar turma: $e', type: FeedbackType.error);
+      AppFeedback.show(context,
+          message: 'Erro ao salvar turma: $e', type: FeedbackType.error);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
+
+  // --------------- Turma nome parser (legacy, kept for edit mode) ---------------
 
   _ParsedTurmaNome _parseTurmaNome(String nome) {
     final tokens =
@@ -674,21 +680,16 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
       }
     }
 
-    // Remove trailing serie token like "1º" *or* legacy "1º ano" if present.
-    // This ensures the institutions field isn't prefilled with serie info when
-    // editing old/legacy turmas whose `nome` still contains "ano".
     bool removedSerie = false;
     for (final serie in _series) {
       if (tokens.isEmpty) break;
 
-      // 1) New format tail: "1º"
       if (tokens.last.toLowerCase() == serie.toLowerCase()) {
         tokens.removeLast();
         removedSerie = true;
         break;
       }
 
-      // 2) Legacy tail: "1º ano"
       if (tokens.length >= 2 &&
           tokens[tokens.length - 2].toLowerCase() == serie.toLowerCase() &&
           tokens.last.toLowerCase() == 'ano') {
@@ -698,8 +699,6 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
       }
     }
 
-    // If for some reason `_series` doesn't contain the serie anymore or the
-    // stored `nome` is inconsistent, do a small generic cleanup at the tail.
     if (!removedSerie &&
         tokens.isNotEmpty &&
         tokens.last.toLowerCase() == 'ano') {
@@ -710,12 +709,11 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
     return _ParsedTurmaNome(instituicao: instituicao, letra: letra);
   }
 
+  // --------------- Build (Lançamento UI) ---------------
+
   @override
   Widget build(BuildContext context) {
     final isEdit = widget.turmaId != null;
-    final canAddStudents = _instituicaoController.text.trim().isNotEmpty &&
-        (_selectedSerie?.isNotEmpty ?? false) &&
-        (_selectedLetra?.isNotEmpty ?? false);
     return PopScope(
       canPop: !_dirty,
       onPopInvoked: (didPop) async {
@@ -726,26 +724,26 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
         context.pop();
       },
       child: Scaffold(
-        appBar: AppBar(title: Text(isEdit ? 'Editar Turma' : 'Nova Turma')),
-        bottomNavigationBar: 
-          // Use BottomActionArea to reserve ad space and respect system insets.
-          BottomActionArea(
-            child: SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                onPressed: _saving ? null : _save,
-                icon: _saving
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
-                      )
-                    : const Icon(Icons.save),
-                label: const Text('Salvar'),
-              ),
+        appBar: AppBar(
+          title: Text(isEdit ? 'Editar lançamento' : 'Novo lançamento'),
+        ),
+        bottomNavigationBar: BottomActionArea(
+          child: SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: _saving ? null : _save,
+              icon: _saving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Icon(Icons.save),
+              label: const Text('Salvar lançamento'),
             ),
           ),
+        ),
         body: AbsorbPointer(
           absorbing: _saving,
           child: SingleChildScrollView(
@@ -755,288 +753,141 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
               key: _formKey,
               child: Column(
                 children: [
+                  // ---- Título ----
                   TextFormField(
                     controller: _instituicaoController,
-                    decoration:
-                        const InputDecoration(labelText: 'Nome da instituição'),
+                    decoration: const InputDecoration(
+                      labelText: 'Título do lançamento',
+                    ),
                     textInputAction: TextInputAction.next,
                     validator: (v) {
                       final text = (v ?? '').trim();
-                      if (text.isEmpty) return 'Informe o nome da instituição';
+                      if (text.isEmpty) return 'Informe o título do lançamento';
                       return null;
                     },
                     onChanged: (_) {
-                      // Rebuild to enable/disable the Students '+' button.
                       if (mounted) setState(() {});
                       _onAnyFieldChanged();
                     },
                   ),
                   const SizedBox(height: 12),
+
+                  // ---- Categoria ----
+                  DropdownButtonFormField<String>(
+                    initialValue: _selectedSerie,
+                    decoration: const InputDecoration(
+                      labelText: 'Categoria',
+                      hintText: 'Selecione uma categoria',
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: 'alimentacao', child: Row(children: [Icon(Icons.restaurant), SizedBox(width: 8), Text('Alimentação')])),
+                      DropdownMenuItem(value: 'transporte', child: Row(children: [Icon(Icons.directions_car), SizedBox(width: 8), Text('Transporte')])),
+                      DropdownMenuItem(value: 'moradia', child: Row(children: [Icon(Icons.home), SizedBox(width: 8), Text('Moradia')])),
+                      DropdownMenuItem(value: 'contas', child: Row(children: [Icon(Icons.receipt_long), SizedBox(width: 8), Text('Contas/Serviços')])),
+                      DropdownMenuItem(value: 'saude', child: Row(children: [Icon(Icons.local_hospital), SizedBox(width: 8), Text('Saúde')])),
+                      DropdownMenuItem(value: 'lazer', child: Row(children: [Icon(Icons.sports_esports), SizedBox(width: 8), Text('Lazer')])),
+                      DropdownMenuItem(value: 'educacao', child: Row(children: [Icon(Icons.school), SizedBox(width: 8), Text('Educação')])),
+                      DropdownMenuItem(value: 'assinaturas', child: Row(children: [Icon(Icons.subscriptions), SizedBox(width: 8), Text('Assinaturas')])),
+                      DropdownMenuItem(value: 'compras', child: Row(children: [Icon(Icons.shopping_bag), SizedBox(width: 8), Text('Compras')])),
+                      DropdownMenuItem(value: 'investimentos', child: Row(children: [Icon(Icons.trending_up), SizedBox(width: 8), Text('Investimentos')])),
+                      DropdownMenuItem(value: 'outros', child: Row(children: [Icon(Icons.category), SizedBox(width: 8), Text('Outros')])),
+                    ],
+                    onChanged: (v) {
+                      setState(() => _selectedSerie = v);
+                      _onAnyFieldChanged();
+                    },
+                    validator: (v) => (v == null || v.isEmpty)
+                        ? 'Selecione uma categoria'
+                        : null,
+                  ),
+                  const SizedBox(height: 12),
+
+                  // ---- Tipo (Entrada / Saída) ----
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Tipo',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   Row(
                     children: [
                       Expanded(
-                        flex: 2,
-                        child: DropdownButtonFormField<String>(
-                          initialValue: _selectedSerie,
-                          decoration:
-                              const InputDecoration(labelText: 'Ano/Série'),
-                          items: _series
-                              .map((s) =>
-                                  DropdownMenuItem(value: s, child: Text(s)))
-                              .toList(),
-                          onChanged: (v) {
-                            setState(() => _selectedSerie = v);
+                        child: ChoiceChip(
+                          label: const Text('Entrada'),
+                          selected: _selectedLetra == 'entrada',
+                          selectedColor:
+                              Theme.of(context).colorScheme.primaryContainer,
+                          onSelected: (_) {
+                            setState(() => _selectedLetra = 'entrada');
                             _onAnyFieldChanged();
                           },
-                          validator: (v) => (v == null || v.isEmpty)
-                              ? 'Selecione a série'
-                              : null,
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 8),
                       Expanded(
-                        child: DropdownButtonFormField<String>(
-                          initialValue: _selectedLetra,
-                          decoration: const InputDecoration(labelText: 'Sigla'),
-                          items: _letras
-                              .map((s) =>
-                                  DropdownMenuItem(value: s, child: Text(s)))
-                              .toList(),
-                          onChanged: (v) {
-                            setState(() => _selectedLetra = v);
+                        child: ChoiceChip(
+                          label: const Text('Saída'),
+                          selected: _selectedLetra == 'saida',
+                          selectedColor:
+                              Theme.of(context).colorScheme.errorContainer,
+                          onSelected: (_) {
+                            setState(() => _selectedLetra = 'saida');
                             _onAnyFieldChanged();
                           },
-                          validator: (v) => (v == null || v.isEmpty)
-                              ? 'Selecione a letra'
-                              : null,
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
+
+                  // ---- Valor ----
                   TextFormField(
                     controller: _disciplinaController,
                     decoration: const InputDecoration(
-                        labelText: 'Disciplina (opcional)'),
-                    textInputAction: TextInputAction.next,
-                  ),
-                  const SizedBox(height: 12),
-                  SwitchListTile(
-                    value: _ativa,
-                    onChanged: (v) {
-                      setState(() => _ativa = v);
-                      _onAnyFieldChanged();
+                      labelText: 'Valor',
+                      hintText: '0,00',
+                      prefixText: 'R\$ ',
+                    ),
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    textInputAction: TextInputAction.done,
+                    validator: (v) {
+                      final text = (v ?? '').trim();
+                      if (text.isEmpty) return 'Informe o valor';
+                      final normalizado = _normalizeCurrencyPtBr(text);
+                      final valor = _parseCurrencyPtBrToDouble(normalizado);
+                      if (valor == null || valor <= 0) {
+                        return 'Informe um valor maior que zero';
+                      }
+                      return null;
                     },
-                    title: const Text('Turma ativa'),
+                    onChanged: (_) => _onAnyFieldChanged(),
+                    onEditingComplete: () {
+                      final normalizado =
+                          _normalizeCurrencyPtBr(_disciplinaController.text);
+                      if (normalizado.isNotEmpty) {
+                        _disciplinaController.text = normalizado;
+                        _disciplinaController.selection =
+                            TextSelection.fromPosition(
+                          TextPosition(offset: normalizado.length),
+                        );
+                      }
+                    },
+                    onFieldSubmitted: (_) {
+                      final normalizado =
+                          _normalizeCurrencyPtBr(_disciplinaController.text);
+                      if (normalizado.isNotEmpty) {
+                        _disciplinaController.text = normalizado;
+                        _disciplinaController.selection =
+                            TextSelection.fromPosition(
+                          TextPosition(offset: normalizado.length),
+                        );
+                      }
+                    },
                   ),
-                  const SizedBox(height: 16),
-                  if (!isEdit) ...[
-                    // Students section (create flow).
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Alunos',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                        IconButton.filled(
-                          tooltip: canAddStudents
-                              ? 'Adicionar alunos'
-                              : 'Preencha os campos da turma para adicionar alunos',
-                          onPressed:
-                              (!canAddStudents || _importingStudents || _saving)
-                                  ? null
-                                  : _maybePromptImportStudents,
-                          icon: _importingStudents
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2, color: Colors.white),
-                                )
-                              : const Icon(Icons.add, color: Colors.white),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                  ],
-                  if (!isEdit && !canAddStudents)
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                          'Preencha os campos da turma para começar a adicionar alunos.'),
-                    )
-                  else if (!isEdit &&
-                      _pendingNames.isEmpty &&
-                      (!isEdit || _alunosAtivos.isEmpty))
-                    const Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text('Nenhum aluno adicionado ainda.'),
-                    ),
-                  if (_pendingNames.isNotEmpty) ...[
-                    // Persistent chip/banner summarizing pending imports with a
-                    // quick action to review (scroll into view).
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8.0),
-                      child: Row(
-                        children: [
-                          Chip(
-                            label: Text('${_pendingNames.length} pendente(s)'),
-                          ),
-                          const SizedBox(width: 8),
-                          TextButton(
-                            onPressed: () async {
-                              final ctx = _pendingEditorKey.currentContext;
-                              if (ctx != null) {
-                                await Scrollable.ensureVisible(
-                                  ctx,
-                                  duration: const Duration(milliseconds: 300),
-                                  curve: Curves.easeInOut,
-                                );
-                              }
-                            },
-                            child: const Text('Revisar'),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        _hasManualPendingRow
-                            ? 'Nome do aluno'
-                            : 'Alunos detectados (edite antes de salvar)',
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Container(
-                      key: _pendingEditorKey,
-                      child: _PendingStudentsEditor(
-                        names: _pendingNames,
-                        onRemove: _removePendingName,
-                        onChanged: (index, value) {
-                          setState(() => _pendingNames[index] = value);
-                          _markDirty();
-                        },
-                        autofocusLastEmpty: _shouldAutofocusPendingLast,
-                        onAutofocusConsumed: () {
-                          if (mounted) {
-                            setState(() => _shouldAutofocusPendingLast = false);
-                          }
-                        },
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                  ],
-                  if (isEdit) ...[
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Alunos ativos',
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                        IconButton.filled(
-                          tooltip: 'Adicionar alunos',
-                          onPressed: (_importingStudents || _saving)
-                              ? null
-                              : _maybePromptImportStudents,
-                          icon: _importingStudents
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                      strokeWidth: 2, color: Colors.white),
-                                )
-                              : const Icon(Icons.add, color: Colors.white),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    if (_loadingAlunos)
-                      const LinearProgressIndicator()
-                    else if (_alunosAtivos.isEmpty)
-                      const Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text('Nenhum aluno ativo nesta turma.'),
-                      )
-                    else
-                      _ActiveStudentsEditor(
-                        rows: _alunosAtivos,
-                        onRemove: (row) =>
-                            _deactivateAluno(id: row.id, nome: row.nome),
-                        onChanged: (row, value) {
-                          final trimmed =
-                              value.trim().replaceAll(RegExp(r'\s+'), ' ');
-                          if (trimmed.isEmpty || trimmed == row.nome) return;
-
-                          // Keep changes locally; persist only on Save.
-                          _editedActiveStudentNames[row.id] = trimmed;
-
-                          setState(() {
-                            _alunosAtivos = _alunosAtivos
-                                .map((a) => a.id == row.id
-                                    ? _AlunoRow(id: a.id, nome: trimmed)
-                                    : a)
-                                .toList();
-                          });
-                          _markDirty();
-                        },
-                      ),
-                    const SizedBox(height: 16),
-                  ],
-                  // If editing and the core turma fields are invalid, but there
-                  // are pending student changes, show an inline informational
-                  // banner so the user understands only students will be saved.
-                  Builder(builder: (ctx) {
-                    final formOkLocal =
-                        _instituicaoController.text.trim().isNotEmpty &&
-                            (_selectedSerie?.isNotEmpty ?? false) &&
-                            (_selectedLetra?.isNotEmpty ?? false);
-                    final hasStudentChanges = _pendingNames.isNotEmpty ||
-                        _editedActiveStudentNames.isNotEmpty;
-                    if (isEdit && !formOkLocal && hasStudentChanges) {
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8.0),
-                        child: Container(
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            color: Theme.of(context)
-                                .colorScheme
-                                .secondary
-                                .withOpacity(0.08),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          padding: const EdgeInsets.all(12),
-                          child: Row(
-                            children: const [
-                              Icon(Icons.info_outline, size: 20),
-                              SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  'Campos da turma inválidos — apenas alterações de alunos serão salvas.',
-                                  style: TextStyle(fontSize: 13),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    }
-                    return const SizedBox(height: 80);
-                  }),
+                  const SizedBox(height: 80),
                 ],
               ),
             ),
@@ -1047,106 +898,9 @@ class _TurmaFormScreenState extends ConsumerState<TurmaFormScreen> {
   }
 }
 
-class _AlunoRow {
-  final int id;
-  final String nome;
-
-  const _AlunoRow({required this.id, required this.nome});
-}
-
-class _ActiveStudentsEditor extends StatefulWidget {
-  final List<_AlunoRow> rows;
-  final void Function(_AlunoRow row) onRemove;
-  final void Function(_AlunoRow row, String value) onChanged;
-
-  const _ActiveStudentsEditor({
-    required this.rows,
-    required this.onRemove,
-    required this.onChanged,
-  });
-
-  @override
-  State<_ActiveStudentsEditor> createState() => _ActiveStudentsEditorState();
-}
-
-class _ActiveStudentsEditorState extends State<_ActiveStudentsEditor> {
-  final Map<int, TextEditingController> _controllersById = {};
-
-  @override
-  void initState() {
-    super.initState();
-    for (final r in widget.rows) {
-      _controllersById[r.id] = TextEditingController(text: r.nome);
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant _ActiveStudentsEditor oldWidget) {
-    super.didUpdateWidget(oldWidget);
-
-    final activeIds = widget.rows.map((e) => e.id).toSet();
-
-    // Dispose removed.
-    final removedIds =
-        _controllersById.keys.where((id) => !activeIds.contains(id)).toList();
-    for (final id in removedIds) {
-      _controllersById[id]?.dispose();
-      _controllersById.remove(id);
-    }
-
-    // Add/update.
-    for (final r in widget.rows) {
-      final c = _controllersById.putIfAbsent(
-          r.id, () => TextEditingController(text: r.nome));
-      if (c.text != r.nome) c.text = r.nome;
-    }
-  }
-
-  @override
-  void dispose() {
-    for (final c in _controllersById.values) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView.separated(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: widget.rows.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 10),
-      itemBuilder: (context, index) {
-        final row = widget.rows[index];
-        final controller = _controllersById[row.id]!;
-
-        return Row(
-          key: ValueKey<int>(row.id),
-          children: [
-            Expanded(
-              child: TextField(
-                controller: controller,
-                decoration: const InputDecoration(
-                  border: OutlineInputBorder(),
-                ),
-                textInputAction: TextInputAction.done,
-                // Changes are only persisted when the user taps the Save button
-                // on the parent screen.
-                onChanged: (v) => widget.onChanged(row, v),
-              ),
-            ),
-            IconButton(
-              tooltip: 'Mover para inativos',
-              icon: const Icon(Icons.close),
-              onPressed: () => widget.onRemove(row),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
+// ============================================================
+// Supporting classes (kept for domain compatibility)
+// ============================================================
 
 class _TurmaSnapshot {
   final String instituicao;
@@ -1197,6 +951,19 @@ bool _listEquals<T>(List<T> a, List<T> b) {
   return true;
 }
 
+class _AlunoRow {
+  final int id;
+  final String nome;
+  const _AlunoRow({required this.id, required this.nome});
+}
+
+class _ParsedTurmaNome {
+  final String instituicao;
+  final String? letra;
+
+  const _ParsedTurmaNome({required this.instituicao, required this.letra});
+}
+
 class _PendingStudentsEditor extends StatefulWidget {
   final List<String> names;
   final void Function(int index) onRemove;
@@ -1208,8 +975,6 @@ class _PendingStudentsEditor extends StatefulWidget {
     required this.names,
     required this.onRemove,
     required this.onChanged,
-    this.autofocusLastEmpty = false,
-    this.onAutofocusConsumed,
   });
 
   @override
@@ -1217,7 +982,6 @@ class _PendingStudentsEditor extends StatefulWidget {
 }
 
 class _PendingStudentsEditorState extends State<_PendingStudentsEditor> {
-  // Controllers keyed by a stable row id to avoid index-shift bugs on remove.
   final Map<String, TextEditingController> _controllersByKey = {};
   final Map<String, FocusNode> _focusNodesByKey = {};
   final Map<String, GlobalKey> _itemKeys = {};
@@ -1237,7 +1001,6 @@ class _PendingStudentsEditorState extends State<_PendingStudentsEditor> {
   }
 
   String _makeRowKey(String name, int index) {
-    // Use value + index to keep it stable across rebuilds and allow duplicates.
     return '${name.hashCode}::$index';
   }
 
@@ -1245,11 +1008,9 @@ class _PendingStudentsEditorState extends State<_PendingStudentsEditor> {
   void didUpdateWidget(covariant _PendingStudentsEditor oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    // Reconcile controllers/keys safely for any change (including 0 -> N).
     final remainingControllers = <String, TextEditingController>{};
     final newKeys = <String>[];
 
-    // Prefer keeping the same row key by position when possible.
     final byPosition = _rowKeys;
     for (var i = 0; i < widget.names.length; i++) {
       final name = widget.names[i];
@@ -1260,7 +1021,6 @@ class _PendingStudentsEditorState extends State<_PendingStudentsEditor> {
       newKeys.add(resolvedKey);
 
       if (existing != null) {
-        // Update text to reflect latest model.
         if (existing.text != name) existing.text = name;
         remainingControllers[resolvedKey] = existing;
       } else {
@@ -1270,7 +1030,6 @@ class _PendingStudentsEditorState extends State<_PendingStudentsEditor> {
       }
     }
 
-    // Dispose controllers that are no longer used.
     final newKeySet = newKeys.toSet();
     for (final entry in _controllersByKey.entries) {
       if (!newKeySet.contains(entry.key)) {
@@ -1308,8 +1067,6 @@ class _PendingStudentsEditorState extends State<_PendingStudentsEditor> {
 
     if (focusIndex != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
-        // Ensure the item is visible by using the stored GlobalKey and
-        // Scrollable.ensureVisible. Then request focus on its FocusNode.
         final targetKey = _rowKeys[focusIndex];
         final gk = _itemKeys[targetKey];
         try {
@@ -1341,9 +1098,6 @@ class _PendingStudentsEditorState extends State<_PendingStudentsEditor> {
         final controller = _controllersByKey[rowKey]!;
         return Row(
           key: ValueKey(rowKey),
-          // Attach a GlobalKey to the row container so we can scroll to it.
-          // Wrap child in a KeyedSubtree to host the GlobalKey.
-          // Note: ValueKey remains for item identity in ListView.
           children: [
             Expanded(
               key: _itemKeys[rowKey],
@@ -1351,8 +1105,8 @@ class _PendingStudentsEditorState extends State<_PendingStudentsEditor> {
                 controller: controller,
                 autofocus: focusIndex == index,
                 focusNode: _focusNodesByKey[rowKey],
-                decoration: InputDecoration(
-                  border: const OutlineInputBorder(),
+                decoration: const InputDecoration(
+                  border: OutlineInputBorder(),
                 ),
                 onChanged: (v) => widget.onChanged(index, v),
               ),
@@ -1361,7 +1115,6 @@ class _PendingStudentsEditorState extends State<_PendingStudentsEditor> {
               tooltip: 'Remover',
               icon: const Icon(Icons.close),
               onPressed: () {
-                // Remove the tapped row key first to keep indices consistent.
                 final removeIndex = index;
                 setState(() {
                   if (removeIndex >= 0 && removeIndex < _rowKeys.length) {
@@ -1381,11 +1134,4 @@ class _PendingStudentsEditorState extends State<_PendingStudentsEditor> {
       },
     );
   }
-}
-
-class _ParsedTurmaNome {
-  final String instituicao;
-  final String? letra;
-
-  const _ParsedTurmaNome({required this.instituicao, required this.letra});
 }

@@ -2,36 +2,33 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:educa_plus/core/navigation/unfocus_on_route_change_observer.dart';
 
-import 'package:educa_plus/ui/screens/classes/list_classes_screen.dart';
-import 'package:educa_plus/ui/screens/classes/turma_form_screen.dart';
-import 'package:educa_plus/ui/widgets/tap_to_unfocus.dart';
-import 'package:educa_plus/ui/screens/lessons/list_lessons_screen.dart';
-import 'package:educa_plus/ui/screens/lessons/aula_hub_screen.dart';
-import 'package:educa_plus/ui/screens/lessons/presenca_screen.dart';
-import 'package:educa_plus/ui/screens/students/students_screen.dart';
+import 'package:educa_plus/ui/screens/gastos/home_screen.dart';
 import 'package:educa_plus/ui/screens/config/config_screen.dart';
 import 'package:educa_plus/ui/screens/config/acessibilidade_screen.dart';
 import 'package:educa_plus/ui/screens/config/lixeira_screen.dart';
 import 'package:educa_plus/ui/screens/config/backup_screen.dart';
 import 'package:educa_plus/app/feature_flags.dart';
-import 'package:educa_plus/ui/screens/lessons/fechamento_screen.dart';
 
-/// Paleta azul-petróleo mais leve (confortável e com bom contraste).
+/// Paleta verde institucional para "Gestão de Gastos".
 ///
-/// Se quiser ajustar mais quente/frio, altere apenas aqui.
-const _petrol = Color(0xFF1E6F7A);
-const _petrolDark = Color(0xFF15535B);
+/// Moderno, profundo e com energia, pensado para produto financeiro.
+const _primary = Color(0xFF1B5E20); // Verde profundo institucional
+const _primaryContainer = Color(0xFF2E7D32);
+const _secondary = Color(0xFF43A047);
+const _background = Color(0xFFF1F8F4);
+const _surface = Color(0xFFFFFFFF);
 
 ThemeData buildTheme() {
   final colorScheme = ColorScheme.fromSeed(
-    seedColor: _petrol,
+    seedColor: _primary,
     brightness: Brightness.light,
   ).copyWith(
-    primary: _petrol,
+    primary: _primary,
+    primaryContainer: _primaryContainer,
     onPrimary: Colors.white,
-    secondary: _petrolDark,
+    secondary: _secondary,
     onSecondary: Colors.white,
-    surface: const Color(0xFFF7FAFB),
+    surface: _surface,
     onSurface: const Color(0xFF0D1B1E),
     error: const Color(0xFFB3261E),
     onError: Colors.white,
@@ -64,7 +61,7 @@ ThemeData buildTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Colors.white,
+  fillColor: effectiveColorScheme.surface,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(10),
         borderSide: BorderSide(color: effectiveColorScheme.primary.withOpacity(0.35)),
@@ -83,92 +80,16 @@ ThemeData buildTheme() {
 
 GoRouter buildRouter() {
   return GoRouter(
-    initialLocation: '/turmas',
+    initialLocation: '/',
     routes: [
       GoRoute(
         path: '/',
-        redirect: (_, __) => '/turmas',
-      ),
-      GoRoute(
-        path: '/turmas',
-        builder: (context, state) => const ListClassesScreen(),
-        routes: [
-          GoRoute(
-            path: 'nova',
-            builder: (context, state) => const TapToUnfocus(child: TurmaFormScreen()),
-          ),
-          GoRoute(
-            path: ':id/editar',
-            builder: (context, state) {
-              final turmaId = int.tryParse(state.pathParameters['id'] ?? '');
-              final prompt = state.uri.queryParameters['promptImport'] == '1';
-              return TurmaFormScreen(
-                  turmaId: turmaId, autoPromptImportStudents: prompt);
-            },
-          ),
-          GoRoute(
-            path: ':id/alunos',
-            builder: (context, state) {
-              final turmaId = int.tryParse(state.pathParameters['id'] ?? '');
-              final turmaNome = state.uri.queryParameters['nome'];
-              return StudentsScreen(
-                  turmaId: turmaId ?? 0, turmaNome: turmaNome);
-            },
-          ),
-          GoRoute(
-            path: ':id/aulas',
-            builder: (context, state) {
-              final turmaId = int.tryParse(state.pathParameters['id'] ?? '');
-              final turmaNome = state.uri.queryParameters['nome'] ?? '';
-              return ListLessonsScreen(
-                  turmaId: turmaId ?? 0, turmaName: turmaNome);
-            },
-            routes: [
-              GoRoute(
-                path: ':aulaId',
-                builder: (context, state) {
-                  final turmaId =
-                      int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
-                  final aulaId =
-                      int.tryParse(state.pathParameters['aulaId'] ?? '') ?? 0;
-                  final title = state.uri.queryParameters['titulo'] ?? 'Aula';
-                  final turmaNome = state.uri.queryParameters['turmaNome'] ?? '';
-                  return AulaHubScreen(
-                    turmaId: turmaId,
-                    aulaId: aulaId,
-                    aulaTitle: title,
-                    turmaName: turmaNome,
-                  );
-                },
-                routes: [
-                  GoRoute(
-                    path: 'presenca',
-                    builder: (context, state) {
-                      final turmaId =
-                          int.tryParse(state.pathParameters['id'] ?? '') ?? 0;
-                      final aulaId =
-                          int.tryParse(state.pathParameters['aulaId'] ?? '') ?? 0;
-                      final turmaNome = state.uri.queryParameters['turmaNome'] ?? '';
-                      return PresencaScreen(
-                        turmaId: turmaId,
-                        aulaId: aulaId,
-                        turmaName: turmaNome,
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
+        builder: (context, state) => const HomeScreen(),
       ),
       GoRoute(
         path: '/configuracoes',
         builder: (context, state) => const ConfigScreen(),
         routes: () {
-          // Build sub-routes for the configuration area. The backup route is
-          // intentionally gated behind a feature flag so the code remains in
-          // place but the UI is hidden for the MVP.
           final configRoutes = <GoRoute>[
             GoRoute(
               path: 'acessibilidade',
@@ -191,11 +112,6 @@ GoRouter buildRouter() {
 
           return configRoutes;
         }(),
-      ),
-      GoRoute(
-        path: '/fechamento',
-        name: 'fechamento',
-        builder: (context, state) => const FechamentoScreen(),
       ),
     ],
     observers: [

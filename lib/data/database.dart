@@ -118,6 +118,44 @@ class ObservacoesAula extends Table {
       ];
 }
 
+/// Lançamentos financeiros (domínio "Gestão de Gastos").
+///
+/// Cada linha é uma transação (entrada ou saída).
+class Lancamentos extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get descricao => text().nullable()();
+  RealColumn get valor => real()();
+  BoolColumn get isReceita =>
+      boolean().named('is_receita').withDefault(const Constant(false))();
+  DateTimeColumn get data => dateTime()();
+  TextColumn get categoria =>
+      text().withLength(min: 1, max: 100).withDefault(const Constant('Outros'))();
+  TextColumn get observacao => text().nullable()();
+  /// Quantidade de parcelas (1 = à vista).
+  IntColumn get installmentCount =>
+      integer().named('installment_count').withDefault(const Constant(1))();
+  /// Lançamento fixado no topo da lista.
+  BoolColumn get isPinned =>
+      boolean().named('is_pinned').withDefault(const Constant(false))();
+  /// Momento em que foi fixado (para ordenação estável entre fixados).
+  DateTimeColumn get pinnedAt => dateTime().named('pinned_at').nullable()();
+  DateTimeColumn get deletedAt => dateTime().named('deleted_at').nullable()();
+  DateTimeColumn get createdAt => dateTime().named('created_at').nullable()();
+  DateTimeColumn get updatedAt => dateTime().named('updated_at').nullable()();
+}
+
+/// Configurações gerais do app (chave-valor).
+///
+/// Usamos uma tabela key-value simples para armazenar configurações
+/// como renda mensal sem criar tabelas dedicadas para cada setting.
+class Configuracoes extends Table {
+  TextColumn get chave => text().withLength(min: 1, max: 100)();
+  TextColumn get valor => text()();
+
+  @override
+  Set<Column> get primaryKey => {chave};
+}
+
 /// Nota (metadata) registrada para uma aula.
 ///
 /// - Uma linha por aula.
@@ -166,7 +204,9 @@ class NotasAluno extends Table {
   ConteudosAula,
   ObservacoesAula,
   NotasAula,
-  NotasAluno
+  NotasAluno,
+  Lancamentos,
+  Configuracoes,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
@@ -176,7 +216,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.test(super.executor);
 
   @override
-  int get schemaVersion => 12;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -339,11 +379,100 @@ class AppDatabase extends _$AppDatabase {
             await m.database.customStatement(
                 'ALTER TABLE turmas ADD COLUMN is_deleted INTEGER NOT NULL DEFAULT 0;');
           }
+
+          if (from < 13) {
+            // v12 -> v13: create lancamentos (financial transactions)
+            await m.database.customStatement('''
+              CREATE TABLE IF NOT EXISTS lancamentos (
+                id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+                descricao TEXT,
+                valor REAL NOT NULL,
+                is_receita INTEGER NOT NULL DEFAULT 0,
+                data TEXT NOT NULL,
+                categoria TEXT NOT NULL DEFAULT 'Outros',
+                observacao TEXT,
+                created_at TEXT,
+                updated_at TEXT
+              );
+            ''');
+          }
+
+          if (from < 14) {
+            // v13 -> v14: add installment_count, is_pinned, pinned_at to lancamentos;
+            //             create configuracoes table for app settings (renda, etc.)
+            await m.database.customStatement(
+                'ALTER TABLE lancamentos ADD COLUMN installment_count INTEGER NOT NULL DEFAULT 1;');
+            await m.database.customStatement(
+                'ALTER TABLE lancamentos ADD COLUMN is_pinned INTEGER NOT NULL DEFAULT 0;');
+            await m.database.customStatement(
+                'ALTER TABLE lancamentos ADD COLUMN pinned_at TEXT;');
+            await m.database.customStatement('''
+              CREATE TABLE IF NOT EXISTS configuracoes (
+                chave TEXT NOT NULL PRIMARY KEY,
+                valor TEXT NOT NULL
+              );
+            ''');
+          }
+
+          if (from < 15) {
+            // v14 -> v15: add deleted_at to lancamentos for soft-delete support
+            await m.database.customStatement(
+                'ALTER TABLE lancamentos ADD COLUMN deleted_at TEXT;');
+          }
+          if (from < 16) {
+            // v15 -> v16: create parcelas_progress to track paid installments per lancamento
+            await m.database.customStatement('''
+              CREATE TABLE IF NOT EXISTS parcelas_progress (
+                lancamento_id INTEGER NOT NULL PRIMARY KEY,
+                paid_count INTEGER NOT NULL DEFAULT 0
+              );
+            ''');
+          }
         },
-        // Optionally run code before open
+        // Optionally run code before open. We use this hook to perform a
+        // safety check for `parcelas_progress` because some installations
+        // may have an inconsistent `user_version` (>=16) but miss the
+        // table due to a previously failed migration. This block will
+        // create the table if it's absent without breaking existing data.
         beforeOpen: (details) async {
-          // no-op for now; future hooks (e.g., migrations or data fixes)
-          // can be placed here.
+          try {
+            // Check if the table exists in sqlite_master
+            final rows = await customSelect(
+              "SELECT name FROM sqlite_master WHERE type='table' AND name='parcelas_progress';")
+              .get();
+
+            final exists = rows.isNotEmpty;
+            if (!exists) {
+              // Create table safely (IF NOT EXISTS) so this is idempotent.
+              await customStatement('''
+                CREATE TABLE IF NOT EXISTS parcelas_progress (
+                  lancamento_id INTEGER NOT NULL PRIMARY KEY,
+                  paid_count INTEGER NOT NULL DEFAULT 0
+                );
+              ''');
+
+              // Ensure user_version is at least the app schema version so
+              // other checks that rely on PRAGMA user_version remain coherent.
+              try {
+                final verRows = await customSelect('PRAGMA user_version;').get();
+                final current = verRows.isNotEmpty
+                  ? (verRows.first.data['user_version'] as int? ?? 0)
+                  : 0;
+                if (current < schemaVersion) {
+                  await customStatement('PRAGMA user_version = ${schemaVersion};');
+                }
+              } catch (_) {
+                // Non-fatal: if we can't update PRAGMA user_version leave it.
+              }
+            }
+          } catch (e, st) {
+            // ignore: avoid_print
+            print('[DB BEFORE OPEN] Checagem de parcelas_progress falhou: $e');
+            // ignore: avoid_print
+            print('[DB BEFORE OPEN] stacktrace: $st');
+            // Do not rethrow: we want the app to attempt to open the DB
+            // even if this repair step fails, to avoid hard crashes on start.
+          }
         },
       );
 }
@@ -352,6 +481,17 @@ LazyDatabase _openConnection() {
   return LazyDatabase(() async {
     final dbFolder = await getApplicationDocumentsDirectory();
     final file = File(p.join(dbFolder.path, 'educa_plus.sqlite'));
+    try {
+      final exists = await file.exists();
+      final len = exists ? await file.length() : 0;
+      final walExists = await File('${file.path}-wal').exists();
+      final shmExists = await File('${file.path}-shm').exists();
+      // ignore: avoid_print
+      print('[DB PONTO-5] Opening AppDatabase at ${file.path} (exists=$exists, size=$len, wal=$walExists, shm=$shmExists)');
+    } catch (e) {
+      // ignore: avoid_print
+      print('[DB PONTO-5] Failed to stat DB file: $e');
+    }
     return NativeDatabase(file);
   });
 }

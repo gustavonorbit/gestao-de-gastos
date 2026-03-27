@@ -1,5 +1,5 @@
 name: educa_plus
-description: Educa+ — app mobile offline-first para professores
+description: Gestão de Gastos — app mobile offline-first para controle financeiro pessoal
 publish_to: 'none'
 version: 0.1.0
 
@@ -27,6 +27,7 @@ dependencies:
   sqflite: ^2.2.8+4
   # Include native sqlite3 binaries for Android/iOS when using sqlite3/drift
   sqlite3_flutter_libs: ^0.5.7
+  sqlite3: ^2.2.0
   path_provider: ^2.0.15
   path: ^1.8.2
 
@@ -41,6 +42,9 @@ dependencies:
   intl: ^0.20.2
   excel: ^4.0.6
   share_plus: ^12.0.1
+
+  # File picker (backup restore)
+  file_picker: ^8.0.0
 
   # Photo import (offline OCR)
   image_picker: ^1.2.1

@@ -15,12 +15,12 @@ class BottomActionArea extends StatelessWidget {
   final double horizontalPadding;
 
   const BottomActionArea({
-    Key? key,
+    super.key,
     required this.child,
     this.extraSpace = 16.0,
     this.adHeight = 48.0,
     this.horizontalPadding = 16.0,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
